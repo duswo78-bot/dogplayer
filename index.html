@@ -1,0 +1,1386 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>개천이 플레이어</title>
+  <style>
+    :root {
+      --bg-base: #0f0f12;
+      --surface: rgba(24, 24, 30, 0.78);
+      --surface-solid: #17171d;
+      --surface-hover: rgba(38, 38, 48, 0.9);
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.14);
+      --accent: #d98a4e;
+      --accent-soft: #e8a470;
+      --accent-dim: rgba(217, 138, 78, 0.16);
+      --text-primary: #f4f4f6;
+      --text-secondary: #9a9aa6;
+      --text-muted: #656572;
+      --danger: #e05d5d;
+      --danger-dim: rgba(224, 93, 93, 0.14);
+      --radius-lg: 24px;
+      --radius-md: 16px;
+      --radius-sm: 12px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Segoe UI", Roboto, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      overflow: hidden;
+      user-select: none;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px 18px;
+      background-image: radial-gradient(circle at 50% 18%, rgba(217, 138, 78, 0.08) 0%, rgba(15, 15, 18, 0) 58%);
+    }
+
+    /* Header */
+    .header {
+      width: 100%;
+      max-width: 460px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+      z-index: 10;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      background: var(--surface);
+      border: 1px solid rgba(217, 138, 78, 0.32);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent);
+      backdrop-filter: blur(12px);
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-btn, .manage-btn {
+      height: 36px;
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      backdrop-filter: blur(12px);
+      transition: background 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
+      font-family: inherit;
+    }
+
+    .icon-btn {
+      width: 36px;
+      color: var(--text-secondary);
+    }
+
+    .icon-btn:hover, .manage-btn:hover {
+      background: var(--surface-hover);
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .icon-btn:active, .manage-btn:active {
+      transform: scale(0.96);
+    }
+
+    .icon-btn.active {
+      color: var(--accent);
+      border-color: rgba(217, 138, 78, 0.35);
+    }
+
+    .manage-btn {
+      padding: 0 12px;
+      gap: 7px;
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .badge-count {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .badge-count.ready {
+      background: var(--accent-dim);
+      color: var(--accent-soft);
+    }
+
+    /* Main Video Stage */
+    .stage-wrapper {
+      width: 100%;
+      max-width: 460px;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 14px 0;
+      position: relative;
+    }
+
+    .video-card {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      max-height: 70dvh;
+      border-radius: var(--radius-lg);
+      background: var(--surface-solid);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .video-el {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      cursor: pointer;
+      transition: opacity 0.24s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      display: block;
+    }
+
+    .video-el.contain {
+      object-fit: contain;
+    }
+
+    .video-el.switching {
+      opacity: 0.35;
+      transform: scale(0.985);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Overlay Controls inside Stage */
+    .stage-top-controls {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      display: flex;
+      gap: 6px;
+      z-index: 5;
+    }
+
+    .stage-pill-btn {
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: rgba(15, 15, 18, 0.58);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #e4e4ea;
+      font-size: 11px;
+      font-weight: 500;
+      backdrop-filter: blur(10px);
+      cursor: pointer;
+      transition: background 0.18s ease;
+      font-family: inherit;
+    }
+
+    .stage-pill-btn:hover {
+      background: rgba(15, 15, 18, 0.8);
+    }
+
+    /* Center Play Indicator (shown only if paused) */
+    .pause-indicator {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 0, 0, 0.25);
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .pause-circle {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: rgba(15, 15, 18, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent-soft);
+    }
+
+    /* Floating Clip Title Badge */
+    .clip-badge {
+      position: absolute;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(15, 15, 18, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(12px);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      pointer-events: none;
+      z-index: 6;
+      opacity: 0;
+    }
+
+    .clip-badge.show {
+      animation: badgePop 1.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes badgePop {
+      0% { opacity: 0; transform: translate(-50%, 8px) scale(0.96); }
+      14% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+      82% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -4px) scale(0.98); }
+    }
+
+    /* Empty / Dropzone Overlay */
+    .empty-stage {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 28px;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+
+    .empty-stage:hover {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .empty-icon {
+      width: 56px;
+      height: 56px;
+      border-radius: 18px;
+      background: var(--accent-dim);
+      border: 1px solid rgba(217, 138, 78, 0.35);
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 16px;
+    }
+
+    .empty-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 8px;
+    }
+
+    .empty-desc {
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: var(--text-secondary);
+      max-width: 260px;
+      margin-bottom: 20px;
+    }
+
+    .primary-btn {
+      padding: 10px 18px;
+      border-radius: var(--radius-sm);
+      background: var(--accent);
+      color: #140e09;
+      font-size: 13px;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(217, 138, 78, 0.28);
+      transition: background 0.18s ease, transform 0.12s ease;
+      font-family: inherit;
+    }
+
+    .primary-btn:hover {
+      background: var(--accent-soft);
+    }
+
+    .primary-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* Bottom Control Bar */
+    .bottom-bar {
+      width: 100%;
+      max-width: 460px;
+      flex-shrink: 0;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      padding: 6px;
+      border-radius: 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(14px);
+    }
+
+    .slot-btn {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 12px 8px;
+      border-radius: 13px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      font-family: inherit;
+      min-width: 0;
+    }
+
+    .slot-btn:hover {
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .slot-btn.active {
+      background: rgba(255, 255, 255, 0.09);
+      border-color: rgba(217, 138, 78, 0.35);
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .slot-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.16);
+      flex-shrink: 0;
+      transition: background 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .slot-dot.loaded {
+      background: var(--accent);
+      box-shadow: 0 0 8px rgba(217, 138, 78, 0.65);
+    }
+
+    .slot-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Global Drag & Drop Overlay */
+    .drop-overlay {
+      position: fixed;
+      inset: 12px;
+      z-index: 60;
+      border-radius: var(--radius-lg);
+      background: rgba(15, 15, 18, 0.9);
+      border: 2px dashed rgba(217, 138, 78, 0.7);
+      backdrop-filter: blur(12px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    @media (min-width: 520px) {
+      .modal-backdrop {
+        align-items: center;
+      }
+    }
+
+    .modal-panel {
+      width: 100%;
+      max-width: 440px;
+      background: #17171d;
+      border: 1px solid var(--border-strong);
+      border-radius: 24px;
+      padding: 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+      animation: modalSlide 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes modalSlide {
+      from { opacity: 0; transform: translateY(16px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .modal-subtitle {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 4px;
+      line-height: 1.45;
+    }
+
+    .close-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .close-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+      color: var(--text-primary);
+    }
+
+    .bulk-upload-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 11px 14px;
+      margin-bottom: 14px;
+      border-radius: 14px;
+      background: var(--accent-dim);
+      border: 1px dashed rgba(217, 138, 78, 0.45);
+      color: var(--accent-soft);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.18s ease;
+    }
+
+    .bulk-upload-btn:hover {
+      background: rgba(217, 138, 78, 0.24);
+    }
+
+    .slot-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .slot-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px;
+      border-radius: 14px;
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+    }
+
+    .slot-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .slot-info-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .slot-info-meta {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 3px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .slot-info-meta.saved {
+      color: var(--accent-soft);
+    }
+
+    .slot-row-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .mini-btn {
+      padding: 6px 11px;
+      border-radius: 10px;
+      border: none;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+      font-family: inherit;
+    }
+
+    .mini-btn:hover {
+      background: var(--accent);
+      color: #140e09;
+    }
+
+    .mini-del-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 10px;
+      border: none;
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .mini-del-btn:hover {
+      background: var(--danger-dim);
+      color: var(--danger);
+    }
+
+    .modal-footer {
+      display: flex;
+      gap: 8px;
+    }
+
+    .danger-btn, .done-btn {
+      flex: 1;
+      padding: 11px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.16s ease;
+    }
+
+    .danger-btn {
+      background: var(--danger-dim);
+      border: 1px solid rgba(224, 93, 93, 0.25);
+      color: var(--danger);
+    }
+
+    .danger-btn.confirm {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    .done-btn {
+      background: var(--accent);
+      border: none;
+      color: #140e09;
+    }
+
+    .done-btn:hover {
+      background: var(--accent-soft);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: 62px;
+      left: 50%;
+      transform: translate(-50%, -6px);
+      z-index: 70;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: #23232c;
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      font-size: 12.5px;
+      font-weight: 500;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.24s ease, transform 0.24s ease;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Global Drag & Drop Overlay -->
+  <div id="globalDropOverlay" class="drop-overlay hidden">
+    <div class="empty-icon">
+      <svg width="26" height="26" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+      </svg>
+    </div>
+    <div class="empty-title">여기에 영상을 놓아주세요</div>
+    <div class="empty-desc" style="margin-bottom:0;">최대 3개의 영상(MP4/WebM)을 브라우저에 영구 저장합니다.</div>
+  </div>
+
+  <!-- Minimal Header -->
+  <header class="header">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+          <circle cx="7" cy="9" r="2.2" />
+          <circle cx="12" cy="6.5" r="2.2" />
+          <circle cx="17" cy="9" r="2.2" />
+          <path d="M12 11.2c-3.1 0-5.5 2.4-5.5 4.8 0 1.7 1.3 2.8 3 2.8 1 0 1.7-.4 2.5-.4s1.5.4 2.5.4c1.7 0 3-1.1 3-2.8 0-2.4-2.4-4.8-5.5-4.8z" />
+        </svg>
+      </div>
+      <h1 class="brand-title">개천이 플레이어</h1>
+    </div>
+
+    <div class="header-actions">
+      <button id="muteBtn" type="button" class="icon-btn" title="소리 켜기/끄기" aria-label="소리 켜기/끄기">
+        <svg id="iconMuted" width="17" height="17" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+        </svg>
+        <svg id="iconUnmuted" class="hidden" width="17" height="17" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+        </svg>
+      </button>
+
+      <button id="openManageBtn" type="button" class="manage-btn">
+        <span>영상 관리</span>
+        <span id="loadedBadge" class="badge-count">0/3</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Central Video Stage -->
+  <main class="stage-wrapper">
+    <div class="video-card">
+      <video id="videoPlayer" class="video-el hidden" playsinline autoplay muted loop></video>
+
+      <!-- Top-Right Stage Controls -->
+      <div id="stageTopControls" class="stage-top-controls hidden">
+        <button id="fitBtn" type="button" class="stage-pill-btn">채우기</button>
+      </div>
+
+      <!-- Pause Indicator -->
+      <div id="pauseIndicator" class="pause-indicator hidden">
+        <div class="pause-circle">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M8 5v14l11-7z" />
+          </svg>
+        </div>
+      </div>
+
+      <!-- Floating Clip Title Badge -->
+      <div id="clipBadge" class="clip-badge">1. 자연스러운 모습</div>
+
+      <!-- Clean Dropzone / File-Picker Overlay -->
+      <div id="emptyStage" class="empty-stage">
+        <div class="empty-icon">
+          <svg width="26" height="26" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+        </div>
+        <div id="emptyTitle" class="empty-title">1. 자연스러운 모습 영상 등록</div>
+        <div class="empty-desc">
+          영상을 탭해서 선택하거나 끌어다 놓으면 브라우저에 영구 저장됩니다.<br />
+          (또는 같은 폴더에 1.mp4, 2.mp4, 3.mp4 배치)
+        </div>
+        <button type="button" class="primary-btn">영상 선택 (최대 3개)</button>
+        <input id="stageFileInput" type="file" accept="video/mp4,video/webm,video/*" multiple class="hidden" />
+      </div>
+    </div>
+  </main>
+
+  <!-- Bottom 3-Slot Control Bar -->
+  <footer class="bottom-bar">
+    <button type="button" class="slot-btn active" data-slot="0">
+      <span id="dot-0" class="slot-dot"></span>
+      <span class="slot-label">1. 자연스러운 모습</span>
+    </button>
+    <button type="button" class="slot-btn" data-slot="1">
+      <span id="dot-1" class="slot-dot"></span>
+      <span class="slot-label">2. 빙글돌며 재롱</span>
+    </button>
+    <button type="button" class="slot-btn" data-slot="2">
+      <span id="dot-2" class="slot-dot"></span>
+      <span class="slot-label">3. 신나서 걷기</span>
+    </button>
+  </footer>
+
+  <!-- Video Management Modal -->
+  <div id="manageModal" class="modal-backdrop hidden">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title">영상 관리</h2>
+          <p class="modal-subtitle">
+            등록한 영상은 브라우저(IndexedDB)에 영구 저장됩니다.<br />
+            같은 폴더에 <strong>1.mp4, 2.mp4, 3.mp4</strong>를 두어도 자동 재생됩니다.
+          </p>
+        </div>
+        <button id="closeManageBtn" type="button" class="close-btn" aria-label="닫기">
+          <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <label class="bulk-upload-btn">
+        <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+        </svg>
+        <span>영상 3개 한 번에 선택 / 자동 배정</span>
+        <input id="modalBulkInput" type="file" accept="video/mp4,video/webm,video/*" multiple class="hidden" />
+      </label>
+
+      <div id="modalSlotList" class="slot-list"></div>
+
+      <div class="modal-footer">
+        <button id="clearAllBtn" type="button" class="danger-btn">저장 영상 모두 삭제</button>
+        <button id="doneManageBtn" type="button" class="done-btn">완료</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast">알림</div>
+
+  <script>
+    /**
+     * 개천이 플레이어
+     * - IndexedDB ('GaecheonPlayerDB') 영구 저장
+     * - 상대 경로 ('./1.mp4', './2.mp4', './3.mp4') 자동 폴백
+     */
+
+    const DB_NAME = 'GaecheonPlayerDB';
+    const DB_VERSION = 1;
+    const STORE_NAME = 'videos';
+
+    const SLOTS = [
+      { index: 0, key: 'slot_0', title: '1. 자연스러운 모습', fallback: './1.mp4' },
+      { index: 1, key: 'slot_1', title: '2. 빙글돌며 재롱', fallback: './2.mp4' },
+      { index: 2, key: 'slot_2', title: '3. 신나서 걷기', fallback: './3.mp4' }
+    ];
+
+    // State
+    const dbVideos = [null, null, null];       // { url, fileName, fileSize }
+    const relativeReady = [false, false, false]; // true if './1.mp4' etc. successfully loaded
+    let currentIndex = 0;
+    let isMuted = true;
+    let isCover = true;
+    let clearPending = false;
+    let clearTimer = null;
+    let toastTimer = null;
+    let dragDepth = 0;
+
+    // Elements
+    const videoEl = document.getElementById('videoPlayer');
+    const emptyStage = document.getElementById('emptyStage');
+    const emptyTitle = document.getElementById('emptyTitle');
+    const stageFileInput = document.getElementById('stageFileInput');
+    const stageTopControls = document.getElementById('stageTopControls');
+    const fitBtn = document.getElementById('fitBtn');
+    const pauseIndicator = document.getElementById('pauseIndicator');
+    const clipBadge = document.getElementById('clipBadge');
+    const muteBtn = document.getElementById('muteBtn');
+    const iconMuted = document.getElementById('iconMuted');
+    const iconUnmuted = document.getElementById('iconUnmuted');
+    const loadedBadge = document.getElementById('loadedBadge');
+    const slotBtns = document.querySelectorAll('.slot-btn');
+    const globalDropOverlay = document.getElementById('globalDropOverlay');
+
+    // Modal Elements
+    const manageModal = document.getElementById('manageModal');
+    const openManageBtn = document.getElementById('openManageBtn');
+    const closeManageBtn = document.getElementById('closeManageBtn');
+    const doneManageBtn = document.getElementById('doneManageBtn');
+    const modalBulkInput = document.getElementById('modalBulkInput');
+    const modalSlotList = document.getElementById('modalSlotList');
+    const clearAllBtn = document.getElementById('clearAllBtn');
+    const toastEl = document.getElementById('toast');
+
+    /* =====================================================================
+       1. IndexedDB Helpers
+    ===================================================================== */
+
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(STORE_NAME)) {
+            db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function saveToDB(slotIndex, file) {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        const store = tx.objectStore(STORE_NAME);
+        const record = {
+          id: SLOTS[slotIndex].key,
+          blob: file,
+          fileName: file.name,
+          fileSize: file.size,
+          updatedAt: Date.now()
+        };
+        const req = store.put(record);
+        req.onsuccess = () => resolve(record);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function loadAllFromDB() {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const req = tx.objectStore(STORE_NAME).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function deleteFromDB(slotIndex) {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        const req = tx.objectStore(STORE_NAME).delete(SLOTS[slotIndex].key);
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function clearAllDB() {
+      const db = await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        const req = tx.objectStore(STORE_NAME).clear();
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    /* =====================================================================
+       2. UI & State Helpers
+    ===================================================================== */
+
+    function formatBytes(bytes) {
+      if (!bytes) return '';
+      const units = ['B', 'KB', 'MB', 'GB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(1024));
+      return `${(bytes / Math.pow(1024, i)).toFixed(1)} ${units[i]}`;
+    }
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2300);
+    }
+
+    function showClipBadge(title) {
+      clipBadge.textContent = title;
+      clipBadge.classList.remove('show');
+      void clipBadge.offsetWidth;
+      clipBadge.classList.add('show');
+    }
+
+    function isSlotAvailable(idx) {
+      return Boolean(dbVideos[idx]) || relativeReady[idx];
+    }
+
+    function updateUI() {
+      let availableCount = 0;
+      for (let i = 0; i < 3; i++) {
+        const ready = isSlotAvailable(i);
+        if (ready) availableCount++;
+        const dot = document.getElementById(`dot-${i}`);
+        dot.classList.toggle('loaded', ready);
+        slotBtns[i].classList.toggle('active', i === currentIndex);
+      }
+
+      loadedBadge.textContent = `${availableCount}/3`;
+      loadedBadge.classList.toggle('ready', availableCount === 3);
+      renderModalSlots();
+    }
+
+    function updateMuteUI() {
+      iconMuted.classList.toggle('hidden', !isMuted);
+      iconUnmuted.classList.toggle('hidden', isMuted);
+      muteBtn.classList.toggle('active', !isMuted);
+    }
+
+    /* =====================================================================
+       3. Smart Dual-Loading Playback
+    ===================================================================== */
+
+    function loadSlot(index, showBadge = false) {
+      currentIndex = index;
+      updateUI();
+
+      const slot = SLOTS[index];
+      const saved = dbVideos[index];
+      const src = saved ? saved.url : slot.fallback;
+
+      videoEl.classList.add('switching');
+      pauseIndicator.classList.add('hidden');
+
+      // Attach one-time handlers for this load attempt
+      videoEl.onloadeddata = () => {
+        if (!saved) {
+          relativeReady[index] = true;
+          updateUI();
+        }
+        emptyStage.classList.add('hidden');
+        videoEl.classList.remove('hidden');
+        stageTopControls.classList.remove('hidden');
+        requestAnimationFrame(() => videoEl.classList.remove('switching'));
+
+        if (showBadge) {
+          showClipBadge(slot.title);
+        }
+      };
+
+      videoEl.onerror = () => {
+        if (!saved) {
+          relativeReady[index] = false;
+          updateUI();
+        }
+        videoEl.pause();
+        videoEl.classList.add('hidden');
+        stageTopControls.classList.add('hidden');
+        pauseIndicator.classList.add('hidden');
+        emptyTitle.textContent = `${slot.title} 영상 등록`;
+        emptyStage.classList.remove('hidden');
+      };
+
+      videoEl.src = src;
+      videoEl.muted = isMuted;
+      videoEl.loop = true;
+
+      const playPromise = videoEl.play();
+      if (playPromise !== undefined) {
+        playPromise.catch(() => {
+          // If unmuted autoplay was blocked, retry muted
+          if (!isMuted) {
+            isMuted = true;
+            videoEl.muted = true;
+            updateMuteUI();
+            videoEl.play().catch(() => {});
+          }
+        });
+      }
+    }
+
+    videoEl.addEventListener('pause', () => {
+      if (!videoEl.classList.contains('hidden')) {
+        pauseIndicator.classList.remove('hidden');
+      }
+    });
+
+    videoEl.addEventListener('play', () => {
+      pauseIndicator.classList.add('hidden');
+    });
+
+    // Tap directly on playing video -> smoothly transition to next video (1 -> 2 -> 3 -> 1)
+    videoEl.addEventListener('click', () => {
+      if (videoEl.paused) {
+        videoEl.play().catch(() => {});
+        return;
+      }
+      const nextIndex = (currentIndex + 1) % 3;
+      loadSlot(nextIndex, true);
+    });
+
+    // Bottom bar direct selection
+    slotBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = parseInt(btn.getAttribute('data-slot'), 10);
+        loadSlot(idx, true);
+      });
+    });
+
+    // Mute / Unmute toggle
+    muteBtn.addEventListener('click', () => {
+      isMuted = !isMuted;
+      videoEl.muted = isMuted;
+      updateMuteUI();
+      showToast(isMuted ? '음소거 켜짐' : '소리 켜짐');
+    });
+
+    // Cover / Contain toggle
+    fitBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      isCover = !isCover;
+      videoEl.classList.toggle('contain', !isCover);
+      fitBtn.textContent = isCover ? '채우기' : '원본 비율';
+    });
+
+    /* =====================================================================
+       4. Upload & Drag-and-Drop Handling
+    ===================================================================== */
+
+    async function assignSingleFile(slotIndex, file) {
+      if (!file || !file.type.startsWith('video/')) {
+        showToast('MP4 또는 WebM 영상 파일만 등록할 수 있습니다');
+        return;
+      }
+      try {
+        const rec = await saveToDB(slotIndex, file);
+        if (dbVideos[slotIndex]?.url) URL.revokeObjectURL(dbVideos[slotIndex].url);
+        dbVideos[slotIndex] = {
+          url: URL.createObjectURL(rec.blob),
+          fileName: rec.fileName,
+          fileSize: rec.fileSize
+        };
+        updateUI();
+        loadSlot(slotIndex, true);
+        showToast(`${SLOTS[slotIndex].title} 저장 완료`);
+      } catch (err) {
+        console.error(err);
+        showToast('영상 저장 중 오류가 발생했습니다');
+      }
+    }
+
+    async function handleFiles(fileList, preferCurrent = false) {
+      const files = Array.from(fileList)
+        .filter((f) => f.type.startsWith('video/'))
+        .slice(0, 3);
+
+      if (files.length === 0) {
+        showToast('영상 파일(MP4/WebM)을 선택해 주세요');
+        return;
+      }
+
+      // If 3 files selected/dropped at once -> sort by filename and assign to slots 1, 2, 3
+      if (files.length === 3) {
+        files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
+        try {
+          for (let i = 0; i < 3; i++) {
+            const rec = await saveToDB(i, files[i]);
+            if (dbVideos[i]?.url) URL.revokeObjectURL(dbVideos[i].url);
+            dbVideos[i] = {
+              url: URL.createObjectURL(rec.blob),
+              fileName: rec.fileName,
+              fileSize: rec.fileSize
+            };
+          }
+          updateUI();
+          loadSlot(0, true);
+          showToast('3개 영상이 브라우저에 영구 저장되었습니다');
+        } catch (err) {
+          console.error(err);
+          showToast('저장 중 오류가 발생했습니다');
+        }
+        return;
+      }
+
+      // 1 or 2 files -> fill current/empty slots
+      const targets = [];
+      if (preferCurrent && !dbVideos[currentIndex]) targets.push(currentIndex);
+      for (let i = 0; i < 3 && targets.length < files.length; i++) {
+        if (!dbVideos[i] && !targets.includes(i)) targets.push(i);
+      }
+      for (let i = 0; i < 3 && targets.length < files.length; i++) {
+        const idx = (currentIndex + i) % 3;
+        if (!targets.includes(idx)) targets.push(idx);
+      }
+
+      try {
+        for (let i = 0; i < files.length; i++) {
+          const slotIdx = targets[i];
+          const rec = await saveToDB(slotIdx, files[i]);
+          if (dbVideos[slotIdx]?.url) URL.revokeObjectURL(dbVideos[slotIdx].url);
+          dbVideos[slotIdx] = {
+            url: URL.createObjectURL(rec.blob),
+            fileName: rec.fileName,
+            fileSize: rec.fileSize
+          };
+        }
+        updateUI();
+        loadSlot(targets[0], true);
+        showToast(`${files.length}개 영상이 브라우저에 영구 저장되었습니다`);
+      } catch (err) {
+        console.error(err);
+        showToast('저장 중 오류가 발생했습니다');
+      }
+    }
+
+    emptyStage.addEventListener('click', () => stageFileInput.click());
+    stageFileInput.addEventListener('change', (e) => {
+      if (e.target.files.length) {
+        handleFiles(e.target.files, true);
+        e.target.value = '';
+      }
+    });
+
+    // Global Drag & Drop
+    window.addEventListener('dragenter', (e) => {
+      e.preventDefault();
+      dragDepth++;
+      globalDropOverlay.classList.remove('hidden');
+    });
+
+    window.addEventListener('dragover', (e) => e.preventDefault());
+
+    window.addEventListener('dragleave', (e) => {
+      e.preventDefault();
+      dragDepth--;
+      if (dragDepth <= 0) {
+        dragDepth = 0;
+        globalDropOverlay.classList.add('hidden');
+      }
+    });
+
+    window.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dragDepth = 0;
+      globalDropOverlay.classList.add('hidden');
+      if (e.dataTransfer?.files?.length) {
+        handleFiles(e.dataTransfer.files, false);
+      }
+    });
+
+    /* =====================================================================
+       5. Video Management Modal
+    ===================================================================== */
+
+    function renderModalSlots() {
+      modalSlotList.innerHTML = '';
+      SLOTS.forEach((slot) => {
+        const saved = dbVideos[slot.index];
+        const rel = relativeReady[slot.index];
+
+        let metaText = `미등록 (폴더 폴백: ${slot.fallback})`;
+        let metaClass = 'slot-info-meta';
+
+        if (saved) {
+          metaText = `브라우저 저장됨 · ${saved.fileName} (${formatBytes(saved.fileSize)})`;
+          metaClass = 'slot-info-meta saved';
+        } else if (rel) {
+          metaText = `폴더 파일 사용 중 (${slot.fallback})`;
+          metaClass = 'slot-info-meta saved';
+        }
+
+        const row = document.createElement('div');
+        row.className = 'slot-row';
+        row.innerHTML = `
+          <div class="slot-info">
+            <div class="slot-info-title">${slot.title}</div>
+            <div class="${metaClass}">${metaText}</div>
+          </div>
+          <div class="slot-row-actions">
+            ${saved ? `
+              <button type="button" class="mini-del-btn" data-del="${slot.index}" title="삭제">
+                <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+              </button>
+            ` : ''}
+            <label class="mini-btn">
+              ${saved ? '변경' : '등록'}
+              <input type="file" accept="video/mp4,video/webm,video/*" data-slot="${slot.index}" class="hidden modal-slot-file" />
+            </label>
+          </div>
+        `;
+        modalSlotList.appendChild(row);
+      });
+
+      modalSlotList.querySelectorAll('.modal-slot-file').forEach((input) => {
+        input.addEventListener('change', (e) => {
+          const idx = parseInt(input.getAttribute('data-slot'), 10);
+          if (e.target.files[0]) assignSingleFile(idx, e.target.files[0]);
+        });
+      });
+
+      modalSlotList.querySelectorAll('.mini-del-btn').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const idx = parseInt(btn.getAttribute('data-del'), 10);
+          try {
+            await deleteFromDB(idx);
+            if (dbVideos[idx]?.url) URL.revokeObjectURL(dbVideos[idx].url);
+            dbVideos[idx] = null;
+            updateUI();
+            if (currentIndex === idx) loadSlot(idx, false);
+            showToast(`${SLOTS[idx].title} 저장본이 삭제되었습니다`);
+          } catch (err) {
+            showToast('삭제 중 오류가 발생했습니다');
+          }
+        });
+      });
+    }
+
+    function resetClearBtn() {
+      clearPending = false;
+      clearAllBtn.textContent = '저장 영상 모두 삭제';
+      clearAllBtn.classList.remove('confirm');
+      if (clearTimer) clearTimeout(clearTimer);
+    }
+
+    function openModal() {
+      resetClearBtn();
+      renderModalSlots();
+      manageModal.classList.remove('hidden');
+    }
+
+    function closeModal() {
+      resetClearBtn();
+      manageModal.classList.add('hidden');
+    }
+
+    openManageBtn.addEventListener('click', openModal);
+    closeManageBtn.addEventListener('click', closeModal);
+    doneManageBtn.addEventListener('click', closeModal);
+    manageModal.addEventListener('click', (e) => {
+      if (e.target === manageModal) closeModal();
+    });
+
+    modalBulkInput.addEventListener('change', (e) => {
+      if (e.target.files.length) {
+        handleFiles(e.target.files, false);
+        e.target.value = '';
+      }
+    });
+
+    clearAllBtn.addEventListener('click', async () => {
+      const hasAny = dbVideos.some(Boolean);
+      if (!hasAny) {
+        showToast('브라우저에 저장된 영상이 없습니다');
+        return;
+      }
+
+      if (!clearPending) {
+        clearPending = true;
+        clearAllBtn.textContent = '한 번 더 누르면 전체 삭제';
+        clearAllBtn.classList.add('confirm');
+        clearTimer = setTimeout(resetClearBtn, 3000);
+        return;
+      }
+
+      try {
+        await clearAllDB();
+        for (let i = 0; i < 3; i++) {
+          if (dbVideos[i]?.url) URL.revokeObjectURL(dbVideos[i].url);
+          dbVideos[i] = null;
+        }
+        resetClearBtn();
+        updateUI();
+        loadSlot(0, false);
+        showToast('브라우저에 저장된 모든 영상이 삭제되었습니다');
+      } catch (err) {
+        showToast('초기화 중 오류가 발생했습니다');
+      }
+    });
+
+    /* =====================================================================
+       6. Init
+    ===================================================================== */
+
+    async function init() {
+      updateMuteUI();
+      try {
+        const records = await loadAllFromDB();
+        records.forEach((rec) => {
+          const slot = SLOTS.find((s) => s.key === rec.id);
+          if (slot && rec.blob) {
+            dbVideos[slot.index] = {
+              url: URL.createObjectURL(rec.blob),
+              fileName: rec.fileName,
+              fileSize: rec.fileSize
+            };
+          }
+        });
+      } catch (err) {
+        console.error('IndexedDB 초기화 오류:', err);
+      }
+
+      updateUI();
+      const firstSaved = dbVideos.findIndex(Boolean);
+      loadSlot(firstSaved !== -1 ? firstSaved : 0, false);
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
